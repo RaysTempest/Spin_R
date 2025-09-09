@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roda Ajaib Interaktif Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <style>
+        :root {
+            --bg-light: #f0f8ff;
+            --text-dark: #333;
+            --panel-bg: #ffffff;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --border-color: #d1d5db;
+            --input-bg: #f3f4f6;
+            --accent-1: #ff6b6b; /* Red */
+            --accent-2: #f9d423; /* Yellow */
+            --accent-3: #54e2b0; /* Green */
+            --accent-4: #5e8dff; /* Blue */
+        }
+        
+        [data-theme="dark"] {
+            --bg-light: #1a202c;
+            --text-dark: #e2e8f0;
+            --panel-bg: #2d3748;
+            --shadow-color: rgba(0, 0, 0, 0.4);
+            --border-color: #4a5568;
+            --input-bg: #4a5568;
+        }
+
+        @keyframes slide-in-up {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pointer-wobble {
+            0%, 100% { transform: translateX(-50%) rotate(0deg); }
+            25% { transform: translateX(-50%) rotate(-8deg); }
+            75% { transform: translateX(-50%) rotate(8deg); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 5px 10px rgba(0,0,0,0.2); }
+            50% { transform: scale(1.05); box-shadow: 0 8px 15px rgba(0,0,0,0.3); }
+        }
+        
+        @keyframes winner-bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-30px); }
+            60% { transform: translateY(-15px); }
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d4e6f7' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        h1, h2, h3 { font-family: 'Fredoka', cursive; }
+        
+        h1 {
+            color: var(--accent-1);
+            text-shadow: 3px 3px 0px var(--accent-2);
+        }
+
+        .fun-panel {
+            background: var(--panel-bg);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 20px var(--shadow-color), 0 0 0 5px var(--panel-bg), 0 0 0 8px var(--accent-4);
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), background-color 0.3s, box-shadow 0.3s;
+            opacity: 0;
+            animation: slide-in-up 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        
+        .fun-panel:hover { transform: translateY(-5px) scale(1.01); }
+
+        .fun-input {
+            background: var(--input-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-dark);
+            transition: all 0.3s ease;
+        }
+        .fun-input:focus-within, .fun-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 4px hsla(48, 95%, 55%, 0.5);
+            border-color: var(--accent-4);
+            transform: scale(1.02);
+        }
+        
+        .fun-button {
+            font-family: 'Fredoka', cursive;
+            background-color: var(--accent-3);
+            color: white;
+            border-radius: 12px;
+            border: none;
+            border-bottom: 5px solid #36a281;
+            transition: all 0.2s ease;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            will-change: transform;
+        }
+        .fun-button:hover { transform: translateY(-2px); border-bottom-width: 7px; filter: brightness(1.1); }
+        .fun-button:active { transform: translateY(2px); border-bottom-width: 3px; }
+        .fun-button:disabled { cursor: not-allowed; filter: grayscale(80%); transform: translateY(0) !important; border-bottom-width: 5px !important; }
+        
+        .fun-button.secondary { background-color: var(--accent-4); border-bottom-color: #3b68cc; }
+        .fun-button.danger { background-color: var(--accent-1); border-bottom-color: #c44a4a; }
+        .fun-button.success { background-color: var(--accent-3); border-bottom-color: #36a281; }
+        .fun-button.warning { background-color: var(--accent-2); border-bottom-color: #c7a10f; color:#333; }
+
+        #wheel-container { position: relative; width: 100%; max-width: 500px; aspect-ratio: 1 / 1; margin: auto; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2)); display: flex; align-items: center; justify-content: center; }
+        #wheel-canvas { width: 100%; height: 100%; transition: transform 0.5s ease; }
+        #pointer { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); z-index: 10; width: 50px; height: 70px; background-color: var(--accent-1); clip-path: polygon(50% 100%, 0 25%, 100% 25%); border-radius: 10px; transform-origin: center bottom; transition: transform 0.3s ease; }
+        #pointer.wobble { animation: pointer-wobble 0.6s ease-in-out; }
+        #pointer::after { content: ''; position: absolute; top: 20px; left: 15px; width: 20px; height: 20px; background: var(--accent-2); border-radius: 50%; border: 3px solid white; }
+        #spin-button { position: absolute; width: 22%; height: 22%; background: #fff; border-radius: 50%; border: 8px solid var(--accent-2); color: var(--accent-1); font-family: 'Fredoka', cursive; font-size: clamp(1rem, 5vw, 1.8rem); cursor: pointer; z-index: 5; transition: all 0.2s ease; box-shadow: 0 5px 10px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; animation: pulse 2s infinite ease-in-out; }
+        #spin-button:hover { transform: scale(1.1); }
+        #spin-button:active { transform: scale(1.05); }
+        #spin-button:disabled { animation: none; }
+        #result-modal-content { background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='20' ry='20' stroke='%23FF6B6BFF' stroke-width='7' stroke-dasharray='15%2c 15' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e"); border-radius: 20px; padding: 2rem; background-color: var(--panel-bg); transform: scale(0.5); opacity: 0; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease-out; }
+        #result-modal-content.open { transform: scale(1); opacity: 1; }
+        #winner-text { -webkit-text-stroke: 2px #333; animation: winner-bounce 1s ease-in-out; }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #e8f4ff; }
+        ::-webkit-scrollbar-thumb { background: var(--accent-4); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-1); }
+        
+        /* Toggle Switch Styling */
+        .toggle-label { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+        .toggle-input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { width: 44px; height: 24px; background-color: #ccc; border-radius: 24px; transition: 0.4s; position: relative; }
+        .toggle-slider:before { content: ""; position: absolute; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; border-radius: 50%; transition: 0.4s; }
+        .toggle-input:checked + .toggle-slider { background-color: var(--accent-3); }
+        .toggle-input:checked + .toggle-slider:before { transform: translateX(20px); }
+    </style>
+</head>
+<body class="p-4 flex items-center justify-center min-h-screen">
+
+    <div class="container mx-auto max-w-7xl w-full">
+        <header class="text-center mb-8 relative">
+            <h1 class="text-5xl md:text-6xl font-bold tracking-wider">RODA AJAIB INTERAKTIF</h1>
+            <p class="text-lg md:text-xl text-gray-600 mt-2">Putar, Hapus, dan Personalisasi!</p>
+            <button id="theme-toggle" class="absolute top-0 right-0 p-2 rounded-full fun-button secondary text-sm">Mode Gelap</button>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            <aside class="lg:col-span-1 fun-panel space-y-6">
+                <div>
+                    <h2 class="text-3xl text-center text-gray-700 mb-4">Atur Rodamu!</h2>
+                    <label for="segment-count" class="block mb-2 font-semibold">Ada Berapa Pilihan? (2-50)</label>
+                    <input type="number" id="segment-count" value="8" min="2" max="50" class="w-full p-2 rounded fun-input">
+                </div>
+                
+                <div id="segment-inputs-container" class="space-y-3 max-h-60 overflow-y-auto pr-2">
+                    <h3 class="text-2xl font-semibold text-gray-700">Isi Pilihan & Warnanya</h3>
+                    </div>
+                
+                <button id="randomize-colors" class="w-full p-3 rounded fun-button secondary">Acak Warna-Warni!</button>
+            </aside>
+            
+            <section class="lg:col-span-2 flex flex-col items-center justify-center relative min-h-[400px] lg:min-h-[550px] fun-panel" style="animation-delay: 0.1s;">
+                 <div id="wheel-container">
+                    <canvas id="wheel-canvas"></canvas>
+                    <div id="pointer"></div>
+                    <button id="spin-button">PUTAR</button>
+                </div>
+                <div id="last-winner-display" class="fun-panel mt-6 p-3 text-center opacity-0 transition-all duration-500 transform scale-0 -z-10 relative">
+                    <h3 class="text-lg">Terakhir dapat:</h3>
+                    <p id="last-winner-text" class="text-2xl font-bold"></p>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
+            <div class="fun-panel" style="animation-delay: 0.2s;">
+                <h3 class="text-xl mb-3">Pengaturan Putaran</h3>
+                <label for="spin-duration" class="block mb-1 text-sm font-semibold">Lama Putaran (detik)</label>
+                <input type="range" id="spin-duration" min="3" max="15" value="8" class="w-full">
+                <label for="spin-power" class="block mb-1 mt-2 text-sm font-semibold">Kekuatan Putaran (5-20)</label>
+                <input type="range" id="spin-power" min="5" max="20" value="10" class="w-full">
+                <label for="spin-button-text" class="block mb-1 mt-2 text-sm font-semibold">Teks Tombol Putar</label>
+                <input type="text" id="spin-button-text" value="PUTAR" class="w-full p-2 rounded fun-input text-sm">
+            </div>
+            
+            <div class="fun-panel" style="animation-delay: 0.3s;">
+                <h3 class="text-xl mb-3">Kontrol Audio</h3>
+                <div class="flex items-center justify-between mb-3">
+                    <button id="sfx-btn" class="p-2 rounded fun-button secondary text-sm">Efek Suara: Aktif</button>
+                    <button id="music-btn" class="p-2 rounded fun-button secondary text-sm">Musik: Nonaktif</button>
+                </div>
+                <label for="sfx-volume" class="block mb-1 text-sm font-semibold">Volume Efek Suara</label>
+                <input type="range" id="sfx-volume" min="0" max="100" value="70" class="w-full">
+                <label for="music-volume" class="block mb-1 mt-2 text-sm font-semibold">Volume Musik</label>
+                <input type="range" id="music-volume" min="0" max="100" value="30" class="w-full">
+            </div>
+            
+            <div class="fun-panel" style="animation-delay: 0.4s;">
+                 <h3 class="text-xl mb-3">Fitur Canggih</h3>
+                 <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="font-semibold text-sm">Mode Eliminasi</span>
+                        <label class="toggle-label"><input type="checkbox" id="elimination-mode" class="toggle-input"><span class="toggle-slider"></span></label>
+                    </div>
+                     <div class="flex justify-between items-center">
+                        <span class="font-semibold text-sm">Mode Adil (Anti-Repeat)</span>
+                        <label class="toggle-label"><input type="checkbox" id="fair-mode" class="toggle-input"><span class="toggle-slider"></span></label>
+                    </div>
+                    <button id="reset-settings" class="w-full mt-2 p-2 rounded fun-button warning text-sm">Reset Pengaturan</button>
+                 </div>
+            </div>
+
+            <div class="fun-panel" style="animation-delay: 0.5s;">
+                <h3 class="text-xl mb-3">Riwayat Pemenang</h3>
+                <div id="history-log" class="text-sm space-y-1 max-h-24 overflow-y-auto pr-2">
+                    <p class="text-gray-500">Ayo putar pertama kali!</p>
+                </div>
+                <button id="clear-history" class="w-full mt-3 p-2 rounded fun-button danger text-sm">Hapus Riwayat</button>
+            </div>
+            
+            <div class="fun-panel lg:col-span-2" style="animation-delay: 0.6s;">
+                <h3 class="text-xl mb-3">Preset Cepat & Konfigurasi</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                     <button class="preset-btn p-2 rounded fun-button secondary text-sm" data-preset="yesno">Ya / Tidak</button>
+                     <button class="preset-btn p-2 rounded fun-button secondary text-sm" data-preset="workdays">Hari Kerja</button>
+                     <button class="preset-btn p-2 rounded fun-button secondary text-sm" data-preset="numbers">Angka 1-10</button>
+                     <button class="preset-btn p-2 rounded fun-button secondary text-sm" data-preset="food">Makan Apa?</button>
+                </div>
+            </div>
+            <div class="fun-panel lg:col-span-2" style="animation-delay: 0.7s;">
+                 <h3 class="text-xl mb-3">Simpan, Muat, & Bagikan</h3>
+                 <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
+                     <button id="save-config" class="flex-1 p-2 rounded fun-button text-sm">Simpan di Browser</button>
+                     <button id="load-config" class="flex-1 p-2 rounded fun-button text-sm">Muat dari Browser</button>
+                     <button id="export-config" class="flex-1 p-2 rounded fun-button success text-sm">Ekspor ke Teks</button>
+                     <button id="import-config" class="flex-1 p-2 rounded fun-button success text-sm">Impor dari Teks</button>
+                 </div>
+                 <button id="fullscreen-btn" class="w-full mt-3 p-2 rounded fun-button secondary text-sm">Layar Penuh</button>
+            </div>
+        </footer>
+    </div>
+
+    <div id="result-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center hidden z-50 p-4">
+        <div id="result-modal-content" class="text-center p-8 rounded-lg w-full max-w-lg">
+            <h2 class="text-4xl mb-4 text-gray-700">Horeee!</h2>
+            <p class="text-lg mb-6">Yang terpilih adalah:</p>
+            <p id="winner-text" class="text-6xl font-bold mb-8 break-words"></p>
+            <button id="close-modal" class="px-8 py-3 rounded fun-button">Asiiik!</button>
+        </div>
+    </div>
+    
+    <div id="config-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center hidden z-50 p-4">
+        <div class="fun-panel w-full max-w-lg">
+            <h3 id="config-modal-title" class="text-2xl mb-4">Konfigurasi Roda</h3>
+            <textarea id="config-textarea" class="w-full h-40 p-2 fun-input" placeholder="Salin kode di sini untuk mengekspor, atau tempel kode di sini untuk mengimpor."></textarea>
+            <div class="flex justify-end space-x-4 mt-4">
+                <button id="config-modal-action" class="p-2 rounded fun-button success">Impor</button>
+                <button id="config-modal-close" class="p-2 rounded fun-button danger">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // === REFERENSI ELEMEN DOM ===
+    const canvas = document.getElementById('wheel-canvas');
+    const ctx = canvas.getContext('2d');
+    const wheelContainer = document.getElementById('wheel-container');
+    const pointer = document.getElementById('pointer');
+    const spinButton = document.getElementById('spin-button');
+    const segmentCountInput = document.getElementById('segment-count');
+    const segmentInputsContainer = document.getElementById('segment-inputs-container');
+    const randomizeColorsButton = document.getElementById('randomize-colors');
+    
+    // Modal Hasil
+    const resultModal = document.getElementById('result-modal');
+    const resultModalContent = document.getElementById('result-modal-content');
+    const winnerText = document.getElementById('winner-text');
+    const closeModalButton = document.getElementById('close-modal');
+    
+    // Tampilan & Riwayat
+    const lastWinnerDisplay = document.getElementById('last-winner-display');
+    const lastWinnerText = document.getElementById('last-winner-text');
+    const historyLog = document.getElementById('history-log');
+    const clearHistoryBtn = document.getElementById('clear-history');
+
+    // Pengaturan
+    const spinDurationInput = document.getElementById('spin-duration');
+    const spinPowerInput = document.getElementById('spin-power');
+    const spinButtonTextInput = document.getElementById('spin-button-text');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const themeToggle = document.getElementById('theme-toggle');
+    const resetSettingsBtn = document.getElementById('reset-settings');
+    
+    // Audio
+    const sfxBtn = document.getElementById('sfx-btn');
+    const musicBtn = document.getElementById('music-btn');
+    const sfxVolumeSlider = document.getElementById('sfx-volume');
+    const musicVolumeSlider = document.getElementById('music-volume');
+    
+    // Fitur Baru
+    const eliminationModeCheckbox = document.getElementById('elimination-mode');
+    const fairModeCheckbox = document.getElementById('fair-mode');
+    
+    // Simpan & Muat
+    const saveConfigBtn = document.getElementById('save-config');
+    const loadConfigBtn = document.getElementById('load-config');
+    const exportConfigBtn = document.getElementById('export-config');
+    const importConfigBtn = document.getElementById('import-config');
+    
+    // Modal Konfigurasi
+    const configModal = document.getElementById('config-modal');
+    const configModalTitle = document.getElementById('config-modal-title');
+    const configTextarea = document.getElementById('config-textarea');
+    const configModalActionBtn = document.getElementById('config-modal-action');
+    const configModalCloseBtn = document.getElementById('config-modal-close');
+
+    // === PENGATURAN AUDIO DENGAN TONE.JS ===
+    let audioInitialized = false;
+    let sfxEnabled = true;
+    let musicEnabled = false;
+
+    // Volume controllers
+    const sfxVolume = new Tone.Volume(0).toDestination();
+    const musicVolume = new Tone.Volume(-20).toDestination();
+    
+    // Sound effects
+    const tickSynth = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.05 } }).connect(sfxVolume);
+    const winSynth = new Tone.PolySynth(Tone.Synth, { envelope: { attack: 0.05, decay: 0.2, sustain: 0.5, release: 0.8 } }).connect(sfxVolume);
+    const clickSynth = new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 4, envelope: { attack: 0.001, decay: 0.2, sustain: 0 } }).connect(sfxVolume);
+    
+    // Background music - Melodi baru yang lebih panjang
+    const backgroundMusic = new Tone.Sequence((time, note) => {
+        const synth = new Tone.FMSynth({
+            harmonicity: 3, modulationIndex: 10,
+            envelope: { attack: 0.01, decay: 0.5, release: 1 },
+            modulationEnvelope: { attack: 0.01, decay: 0.3, release: 1 }
+        }).connect(musicVolume);
+        synth.triggerAttackRelease(note, "2n", time);
+    }, ["C3", "G3", "A3", "F3"], "1m");
+    Tone.Transport.bpm.value = 80;
+
+    async function initAudio() {
+        if (audioInitialized) return;
+        try {
+            await Tone.start();
+            console.log("Audio context is ready!");
+            audioInitialized = true;
+            // Set initial volumes from sliders
+            updateSfxVolume();
+            updateMusicVolume();
+        } catch(e) { console.error("Could not start audio context", e); }
+    }
+
+    // === VARIABEL GLOBAL ===
+    let segments = [];
+    let isSpinning = false;
+    let rotation = 0;
+    let history = [];
+    let lastWinnerIndex = -1;
+    
+    // === FUNGSI UTAMA ===
+    const generateRandomColor = () => `hsl(${Math.random() * 360}, 85%, 70%)`;
+    
+    const deleteSegment = (index) => {
+        if (segments.length <= 2) {
+            alert("Roda harus memiliki minimal 2 pilihan.");
+            return;
+        }
+        segments.splice(index, 1);
+        segmentCountInput.value = segments.length;
+        updateSegmentInputs();
+        drawWheel();
+    };
+
+    const updateSegmentInputs = () => {
+        const count = Math.max(2, Math.min(50, parseInt(segmentCountInput.value) || 0));
+        segmentInputsContainer.innerHTML = '<h3 class="text-2xl font-semibold text-gray-700">Isi Pilihan & Warnanya</h3>';
+        
+        const existingSegments = [...segments];
+        segments = [];
+        for (let i = 0; i < count; i++) {
+            const label = existingSegments[i]?.label || `Pilihan ${i + 1}`;
+            const color = existingSegments[i]?.color || generateRandomColor();
+            segments.push({ label, color });
+
+            const inputGroup = document.createElement('div');
+            inputGroup.className = 'flex items-center space-x-2';
+            
+            const textInput = document.createElement('input');
+            textInput.type = 'text';
+            textInput.value = label;
+            textInput.className = 'w-full p-2 rounded fun-input text-sm';
+            textInput.addEventListener('input', (e) => {
+                segments[i].label = e.target.value;
+                drawWheel();
+            });
+            
+            const colorInput = document.createElement('input');
+            colorInput.type = 'color';
+            colorInput.value = hslToHex(color);
+            colorInput.className = 'p-1 h-10 w-10 rounded-lg border-2 border-gray-200 cursor-pointer';
+            colorInput.style.backgroundColor = 'transparent';
+            colorInput.addEventListener('input', (e) => {
+                segments[i].color = e.target.value;
+                drawWheel();
+            });
+            
+            // Tombol Hapus Baru
+            const deleteBtn = document.createElement('button');
+            deleteBtn.innerHTML = '&times;';
+            deleteBtn.className = 'w-8 h-8 flex items-center justify-center text-xl font-bold rounded-full text-white bg-red-500 hover:bg-red-600 transition';
+            deleteBtn.onclick = () => {
+                playClickSound();
+                deleteSegment(i);
+            };
+
+            inputGroup.appendChild(textInput);
+            inputGroup.appendChild(colorInput);
+            inputGroup.appendChild(deleteBtn);
+            segmentInputsContainer.appendChild(inputGroup);
+        }
+        drawWheel();
+    };
+    
+    const drawWheel = (angle = rotation) => {
+        const count = segments.length;
+        if (count === 0) return;
+        
+        const size = wheelContainer.clientWidth;
+        if (size <= 0) return;
+        
+        canvas.width = size * window.devicePixelRatio;
+        canvas.height = size * window.devicePixelRatio;
+        canvas.style.width = `${size}px`;
+        canvas.style.height = `${size}px`;
+
+        const radius = canvas.width / 2;
+        const arcSize = (2 * Math.PI) / count;
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(radius, radius);
+        ctx.rotate(angle);
+
+        segments.forEach((segment, i) => {
+            const startAngle = i * arcSize;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, radius - 5, startAngle, startAngle + arcSize);
+            ctx.closePath();
+            ctx.fillStyle = segment.color;
+            ctx.fill();
+        });
+        
+        segments.forEach((segment, i) => {
+            const startAngle = i * arcSize;
+            
+            ctx.save();
+            ctx.rotate(startAngle);
+            ctx.beginPath();
+            ctx.moveTo(radius * 0.1, 0);
+            ctx.lineTo(radius, 0);
+            ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.rotate(startAngle + arcSize / 2);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#fff';
+            const fontSize = Math.max(12, Math.min(30, radius * 0.08)) * window.devicePixelRatio;
+            ctx.font = `bold ${fontSize}px "Fredoka"`;
+            ctx.shadowColor = "rgba(0,0,0,0.5)";
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetX = 2;
+            ctx.shadowOffsetY = 2;
+            ctx.fillText(segment.label.substring(0, 15), radius - (radius * 0.08), fontSize/3);
+            ctx.restore();
+        });
+
+        ctx.restore();
+    };
+
+    const spin = async () => {
+        if (isSpinning || segments.length < 2) return;
+        await initAudio(); 
+        isSpinning = true;
+        spinButton.disabled = true;
+        spinButton.textContent = "...";
+        spinButton.style.animation = 'none';
+        pointer.classList.remove('wobble');
+        
+        const spinDuration = spinDurationInput.value * 1000;
+        const spinPower = spinPowerInput.value;
+        
+        rotation %= (2 * Math.PI); 
+        const initialRotation = rotation;
+        
+        let targetRotation;
+        let potentialWinnerIndex;
+        const arcSize = (2 * Math.PI) / segments.length;
+
+        // Logika Fair Mode (Anti-Repeat)
+        do {
+            const totalCycles = spinPower / 2 + Math.random() * (spinPower / 3);
+            const randomEndAngle = Math.random() * 2 * Math.PI;
+            const totalRotationDelta = (totalCycles * 2 * Math.PI) + randomEndAngle;
+            targetRotation = initialRotation + totalRotationDelta;
+            
+            // Hitung calon pemenang
+            const finalAngle = targetRotation % (2 * Math.PI);
+            const pointerAngleInWheelCoords = (2 * Math.PI - finalAngle + 1.5 * Math.PI) % (2 * Math.PI);
+            potentialWinnerIndex = Math.floor(pointerAngleInWheelCoords / arcSize);
+
+        } while (fairModeCheckbox.checked && potentialWinnerIndex === lastWinnerIndex && segments.length > 1);
+        
+        let startTime = null;
+        let lastTickSegment = -1;
+
+        function animateSpin(timestamp) {
+            if (!startTime) startTime = timestamp;
+            const progress = timestamp - startTime;
+            
+            const easeOutQuint = t => 1 - Math.pow(1 - t, 5);
+            const timeFraction = Math.min(progress / spinDuration, 1);
+            const easedProgress = easeOutQuint(timeFraction);
+
+            const currentVisualRotation = initialRotation + ((targetRotation - initialRotation) * easedProgress);
+            
+            drawWheel(currentVisualRotation);
+
+            // Logika Suara Tick
+            const currentAngle = (currentVisualRotation / (2 * Math.PI)) * segments.length;
+            const currentSegmentIndex = Math.floor(currentAngle);
+            if (currentSegmentIndex !== lastTickSegment && sfxEnabled) {
+                 tickSynth.triggerAttackRelease("8n");
+                 lastTickSegment = currentSegmentIndex;
+            }
+
+            if (progress < spinDuration) {
+                requestAnimationFrame(animateSpin);
+            } else {
+                rotation = targetRotation;
+                drawWheel(rotation);
+                onSpinEnd();
+            }
+        }
+        requestAnimationFrame(animateSpin);
+    };
+    
+    const onSpinEnd = () => {
+        const arcSize = (2 * Math.PI) / segments.length;
+        const finalAngle = rotation % (2 * Math.PI);
+        const pointerAngleInWheelCoords = (2 * Math.PI - finalAngle + 1.5 * Math.PI) % (2 * Math.PI);
+        const winnerIndex = Math.floor(pointerAngleInWheelCoords / arcSize);
+        const winner = segments[winnerIndex];
+        
+        lastWinnerIndex = winnerIndex;
+        
+        if (sfxEnabled) {
+            const now = Tone.now();
+            winSynth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now);
+            winSynth.triggerAttackRelease(["E4", "G4", "B4"], "8n", now + 0.2);
+            winSynth.triggerAttackRelease(["G4", "B4", "D5"], "4n", now + 0.4);
+        }
+        
+        confetti({
+            particleCount: 200, spread: 100, origin: { y: 0.6 },
+            colors: ['#ff6b6b', '#f9d423', '#54e2b0', '#5e8dff', '#ffffff']
+        });
+        
+        showWinner(winner);
+    };
+    
+    const showWinner = (winner) => {
+        winnerText.textContent = winner.label;
+        winnerText.style.color = winner.color;
+        // Re-trigger animation
+        winnerText.style.animation = 'none';
+        winnerText.offsetHeight; /* trigger reflow */
+        winnerText.style.animation = null; 
+
+        resultModal.classList.remove('hidden');
+        pointer.classList.add('wobble');
+
+        setTimeout(() => {
+             resultModalContent.classList.add('open');
+        }, 10);
+        
+        updateHistory(winner);
+        lastWinnerText.textContent = winner.label;
+        lastWinnerText.style.color = winner.color;
+        lastWinnerDisplay.classList.remove('opacity-0', 'scale-0', '-z-10');
+        lastWinnerDisplay.style.transition = 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        
+        if(eliminationModeCheckbox.checked) {
+            setTimeout(() => {
+                deleteSegment(lastWinnerIndex);
+                lastWinnerIndex = -1; // reset last winner after deletion
+                // enable button if only 1 segment left
+                 if(segments.length <= 1) {
+                    spinButton.disabled = true;
+                } else {
+                    spinButton.disabled = false;
+                }
+            }, 1500); // delay deletion for effect
+        } else {
+            isSpinning = false;
+            spinButton.disabled = false;
+        }
+
+        spinButton.textContent = spinButtonTextInput.value;
+        spinButton.style.animation = 'pulse 2s infinite ease-in-out';
+    };
+    
+    const updateHistory = (winner) => {
+        if (!winner) {
+            historyLog.innerHTML = `<p class="text-gray-500">Ayo putar pertama kali!</p>`;
+            return;
+        }
+        history.unshift({label: winner.label, color: winner.color, date: new Date().toLocaleTimeString('id-ID')});
+        if(history.length > 20) history.pop();
+        
+        historyLog.innerHTML = '';
+        history.forEach(item => {
+            const p = document.createElement('p');
+            p.innerHTML = `<span class="font-bold" style="color:${item.color}">${item.label}</span> <span class="text-xs text-gray-500">- ${item.date}</span>`;
+            historyLog.appendChild(p);
+        });
+    };
+    
+    const playClickSound = async () => {
+        await initAudio();
+        if (sfxEnabled) {
+            clickSynth.triggerAttackRelease("C2", "32n");
+        }
+    };
+    
+    const mapValueToDb = (value) => {
+        // Map slider value (0-100) to dB range (-60 to 0)
+        return value == 0 ? -Infinity : (value - 100) * 0.6;
+    };
+    
+    const updateSfxVolume = () => { sfxVolume.volume.value = mapValueToDb(sfxVolumeSlider.value); };
+    const updateMusicVolume = () => { musicVolume.volume.value = mapValueToDb(musicVolumeSlider.value); };
+    
+    // === EVENT LISTENERS ===
+    spinButton.addEventListener('click', spin);
+    segmentCountInput.addEventListener('change', updateSegmentInputs);
+    
+    closeModalButton.addEventListener('click', () => {
+        playClickSound();
+        resultModalContent.classList.remove('open');
+        setTimeout(() => resultModal.classList.add('hidden'), 300);
+    });
+
+    randomizeColorsButton.addEventListener('click', () => {
+        playClickSound();
+        segments.forEach((segment, i) => {
+            segment.color = generateRandomColor();
+            const colorInput = segmentInputsContainer.querySelectorAll('input[type="color"]')[i];
+            if(colorInput) colorInput.value = hslToHex(segment.color);
+        });
+        drawWheel();
+    });
+
+    fullscreenBtn.addEventListener('click', () => {
+        playClickSound();
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(err => alert(`Error: ${err.message}`));
+        } else {
+            document.exitFullscreen();
+        }
+    });
+    
+    sfxBtn.addEventListener('click', async () => {
+        await initAudio();
+        sfxEnabled = !sfxEnabled;
+        sfxBtn.textContent = `Efek Suara: ${sfxEnabled ? 'Aktif' : 'Nonaktif'}`;
+        playClickSound();
+    });
+
+    musicBtn.addEventListener('click', async () => {
+        await initAudio();
+        musicEnabled = !musicEnabled;
+        musicBtn.textContent = `Musik: ${musicEnabled ? 'Aktif' : 'Nonaktif'}`;
+        if (musicEnabled) {
+            Tone.Transport.start();
+            backgroundMusic.start(0);
+        } else {
+            backgroundMusic.stop();
+            Tone.Transport.stop();
+        }
+        playClickSound();
+    });
+    
+    sfxVolumeSlider.addEventListener('input', updateSfxVolume);
+    musicVolumeSlider.addEventListener('input', updateMusicVolume);
+
+    spinButtonTextInput.addEventListener('input', (e) => {
+        spinButton.textContent = e.target.value || 'PUTAR';
+    });
+
+    const showFeedback = (button, message, success) => {
+        const originalText = button.textContent;
+        button.textContent = message;
+        button.classList.remove('secondary', 'danger', 'success');
+        button.classList.add(success ? 'success' : 'danger');
+        
+        setTimeout(() => { 
+            button.textContent = originalText;
+            button.classList.remove('success', 'danger');
+        }, 2000);
+    };
+
+    saveConfigBtn.addEventListener('click', () => {
+        playClickSound();
+        try {
+            const config = { 
+                segments, 
+                spinDuration: spinDurationInput.value, 
+                spinPower: spinPowerInput.value,
+                spinButtonText: spinButtonTextInput.value,
+            };
+            localStorage.setItem('funWheelConfig', JSON.stringify(config));
+            showFeedback(saveConfigBtn, "Tersimpan!", true);
+        } catch (e) {
+            showFeedback(saveConfigBtn, "Gagal!", false);
+        }
+    });
+
+    loadConfigBtn.addEventListener('click', () => {
+        playClickSound();
+        try {
+            const savedConfig = localStorage.getItem('funWheelConfig');
+            if (savedConfig) {
+                const config = JSON.parse(savedConfig);
+                segments = config.segments;
+                segmentCountInput.value = segments.length;
+                spinDurationInput.value = config.spinDuration;
+                spinPowerInput.value = config.spinPower;
+                spinButtonTextInput.value = config.spinButtonText || 'PUTAR';
+                spinButton.textContent = spinButtonTextInput.value;
+                updateSegmentInputs();
+                showFeedback(loadConfigBtn, "Berhasil!", true);
+            } else {
+                showFeedback(loadConfigBtn, "Data Kosong", false);
+            }
+        } catch (e) {
+            showFeedback(loadConfigBtn, "Error!", false);
+        }
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+        playClickSound();
+        history = [];
+        updateHistory();
+    });
+    
+    themeToggle.addEventListener('click', () => {
+        playClickSound();
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        if (currentTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'light');
+            themeToggle.textContent = 'Mode Gelap';
+        } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            themeToggle.textContent = 'Mode Terang';
+        }
+    });
+    
+    // Preset Buttons
+    document.querySelectorAll('.preset-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            playClickSound();
+            const presetType = e.target.dataset.preset;
+            let presetSegments = [];
+            switch(presetType) {
+                case 'yesno':
+                    presetSegments = [ { label: "Ya", color: "#54e2b0" }, { label: "Tidak", color: "#ff6b6b" } ];
+                    break;
+                case 'workdays':
+                    presetSegments = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"].map(d => ({ label: d, color: generateRandomColor() }));
+                    break;
+                case 'numbers':
+                    presetSegments = Array.from({length: 10}, (_, i) => ({ label: `Angka ${i+1}`, color: generateRandomColor() }));
+                    break;
+                case 'food':
+                    presetSegments = ["Nasi Goreng", "Sate Ayam", "Bakso", "Soto", "Gado-gado", "Pizza", "Burger"].map(f => ({ label: f, color: generateRandomColor() }));
+                    break;
+            }
+            segments = presetSegments;
+            segmentCountInput.value = segments.length;
+            updateSegmentInputs();
+        });
+    });
+    
+    // Import / Export Logic
+    exportConfigBtn.addEventListener('click', () => {
+        playClickSound();
+        const config = { segments, spinDuration: spinDurationInput.value, spinPower: spinPowerInput.value, spinButtonText: spinButtonTextInput.value };
+        configTextarea.value = JSON.stringify(config);
+        configModalTitle.textContent = "Ekspor Konfigurasi Roda";
+        configModalActionBtn.style.display = 'none'; // hide import button
+        configModal.classList.remove('hidden');
+    });
+    
+    importConfigBtn.addEventListener('click', () => {
+        playClickSound();
+        configTextarea.value = '';
+        configModalTitle.textContent = "Impor Konfigurasi Roda";
+        configModalActionBtn.style.display = 'block';
+        configModal.classList.remove('hidden');
+    });
+    
+    configModalCloseBtn.addEventListener('click', () => configModal.classList.add('hidden'));
+    configModalActionBtn.addEventListener('click', () => {
+        try {
+            const config = JSON.parse(configTextarea.value);
+            if (config.segments && config.segments.length > 0) {
+                 segments = config.segments;
+                segmentCountInput.value = segments.length;
+                spinDurationInput.value = config.spinDuration || 8;
+                spinPowerInput.value = config.spinPower || 10;
+                spinButtonTextInput.value = config.spinButtonText || 'PUTAR';
+                spinButton.textContent = spinButtonTextInput.value;
+                updateSegmentInputs();
+                configModal.classList.add('hidden');
+            } else {
+                alert("Format konfigurasi tidak valid.");
+            }
+        } catch (e) {
+            alert("Gagal memuat konfigurasi. Pastikan kodenya benar.");
+        }
+    });
+
+    // Keyboard shortcut
+    window.addEventListener('keydown', (e) => {
+        if ((e.code === 'Space' || e.code === 'Enter') && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+            e.preventDefault();
+            if (!isSpinning) {
+                spinButton.click();
+            }
+        }
+    });
+
+    resetSettingsBtn.addEventListener('click', () => {
+        playClickSound();
+        if (confirm('Anda yakin ingin mereset semua pengaturan putaran dan fitur?')) {
+            spinDurationInput.value = 8;
+            spinPowerInput.value = 10;
+            spinButtonTextInput.value = 'PUTAR';
+            spinButton.textContent = 'PUTAR';
+            eliminationModeCheckbox.checked = false;
+            fairModeCheckbox.checked = false;
+            sfxVolumeSlider.value = 70;
+            musicVolumeSlider.value = 30;
+            updateSfxVolume();
+            updateMusicVolume();
+        }
+    });
+    
+    // === HELPER & INITIALIZATION ===
+    function hslToHex(hsl) {
+        if (hsl.startsWith('#')) return hsl;
+        let [h, s, l] = hsl.match(/\d+/g).map(Number);
+        s /= 100; l /= 100;
+        let c = (1 - Math.abs(2 * l - 1)) * s,
+            x = c * (1 - Math.abs((h / 60) % 2 - 1)),
+            m = l - c / 2, r = 0, g = 0, b = 0;
+        if (h < 60) [r, g, b] = [c, x, 0];
+        else if (h < 120) [r, g, b] = [x, c, 0];
+        else if (h < 180) [r, g, b] = [0, c, x];
+        else if (h < 240) [r, g, b] = [0, x, c];
+        else if (h < 300) [r, g, b] = [x, 0, c];
+        else [r, g, b] = [c, 0, x];
+        r = Math.round((r + m) * 255).toString(16).padStart(2, '0');
+        g = Math.round((g + m) * 255).toString(16).padStart(2, '0');
+        b = Math.round((b + m) * 255).toString(16).padStart(2, '0');
+        return `#${r}${g}${b}`;
+    }
+
+    const observer = new ResizeObserver(() => drawWheel());
+    observer.observe(wheelContainer);
+
+    updateSegmentInputs();
+});
+</script>
+
+</body>
+</html>
